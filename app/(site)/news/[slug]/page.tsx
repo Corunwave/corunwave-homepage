@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RichText } from "@payloadcms/richtext-lexical/react";
 import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical";
+import PageHero from "@/app/_components/commons/hero/PageHero";
 import NewsAttachments from "@/app/_components/news/NewsAttachments";
 import NewsBackLink from "@/app/_components/news/NewsBackLink";
+import NewsRichText from "@/app/_components/news/NewsRichText";
 import ShareButton from "@/app/_components/news/ShareButton";
 import { getNewsBySlug, getNewsNeighbors } from "@/app/_lib/cms/news";
 import { sharedOpenGraph } from "@/app/_lib/metadata";
@@ -46,6 +47,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[slug
 
   return (
     <main>
+      <PageHero title="소식" titleAs="p" description="코런웨이브의 새로운 소식을 확인해보세요." />
       <article className="news-article">
         <header className="news-article__header">
           <NewsBackLink />
@@ -57,7 +59,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[slug
         </header>
 
         <div className="news-article__content">
-          <RichText data={article.content as SerializedEditorState} />
+          <NewsRichText data={article.content as SerializedEditorState} />
         </div>
 
         <NewsAttachments files={article.attachments} />
@@ -66,24 +68,22 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[slug
           <ShareButton title={article.title} />
         </div>
 
-        <nav className="news-article__neighbors" aria-label="이전·다음 소식">
-          {older ? (
-            <Link className="news-neighbor" href={`/news/${encodeURIComponent(older.slug)}`} rel="prev">
-              <span className="news-neighbor__label">이전글</span>
-              <span className="news-neighbor__title">{older.title}</span>
-            </Link>
-          ) : (
-            <span className="news-neighbor news-neighbor--empty" />
-          )}
-          {newer ? (
-            <Link className="news-neighbor news-neighbor--next" href={`/news/${encodeURIComponent(newer.slug)}`} rel="next">
-              <span className="news-neighbor__label">다음글</span>
-              <span className="news-neighbor__title">{newer.title}</span>
-            </Link>
-          ) : (
-            <span className="news-neighbor news-neighbor--empty" />
-          )}
-        </nav>
+        {(older || newer) && (
+          <nav className="news-article__neighbors" aria-label="이전·다음 소식">
+            {older && (
+              <Link className="news-neighbor" href={`/news/${encodeURIComponent(older.slug)}`} rel="prev">
+                <span className="news-neighbor__label">이전글</span>
+                <span className="news-neighbor__title">{older.title}</span>
+              </Link>
+            )}
+            {newer && (
+              <Link className="news-neighbor news-neighbor--next" href={`/news/${encodeURIComponent(newer.slug)}`} rel="next">
+                <span className="news-neighbor__label">다음글</span>
+                <span className="news-neighbor__title">{newer.title}</span>
+              </Link>
+            )}
+          </nav>
+        )}
 
         <div className="news-article__footer">
           <Link className="news-article__to-list" href="/news">

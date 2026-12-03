@@ -2,8 +2,9 @@ import type { Access, CollectionConfig, Where } from "payload";
 import { hasRole, isCeoOrEditor } from "../access/roles";
 import { CMS_TAGS, revalidateCms } from "../hooks/revalidate";
 import { newsEditor } from "../lib/editors";
-import { extractContentImages, extractPlainText } from "../lib/newsContent";
+import { extractPlainText, pickContentThumbnail } from "../lib/newsContent";
 import { slugify } from "../lib/slugify";
+import { ATTACHMENT_GUIDE, ATTACHMENT_MAX_COUNT, IMAGE_GUIDE } from "../lib/uploadLimits";
 
 // 로그인한 대표·에디터는 초안까지 모두 보고, 그 밖에는 "게시됨 + 게시 시각이 지난 글"만 본다.
 // 게시 시각을 미래로 두면 그 시각부터 공개 목록에 나타난다(예약 게시).
@@ -82,24 +83,36 @@ export const News: CollectionConfig = {
       label: "대표 이미지",
       type: "upload",
       relationTo: "media",
-      admin: { description: "비워두면 본문의 첫 이미지가 사용됩니다. 본문에 이미지도 없으면 기본 이미지가 표시됩니다." },
+      admin: {
+        hidden: true,
+        description: "본문에서 '대표로 지정'한 이미지가 저장 시 자동으로 들어옵니다.",
+      },
       hooks: {
+        // 본문에서 대표로 지정한 이미지 → 본문 첫 이미지 → (기존 소식의) 이전 값 순으로 정한다. 본문에 이미지가 없고 값도 없으면 사이트가 기본 이미지를 쓴다.
         beforeChange: [
           ({ value, siblingData }) => {
-            if (value) return value;
-            return extractContentImages(siblingData.content)[0]?.id ?? value;
+            const fromContent = siblingData.content ? pickContentThumbnail(siblingData.content) : undefined;
+            return fromContent ?? value ?? null;
           },
         ],
       },
     },
-    { name: "content", label: "본문", type: "richText", editor: newsEditor, required: true },
+    {
+      name: "content",
+      label: "본문",
+      type: "richText",
+      editor: newsEditor,
+      required: true,
+      admin: { description: IMAGE_GUIDE },
+    },
     {
       name: "attachments",
       label: "첨부파일",
       type: "upload",
       relationTo: "news-attachments",
       hasMany: true,
-      admin: { description: "소식 상세 하단에 내려받기 목록으로 표시됩니다. PDF·한글·Office·ZIP." },
+      maxRows: ATTACHMENT_MAX_COUNT,
+      admin: { description: `소식 상세 하단에 내려받기 목록으로 표시됩니다. 파일 첨부는 여기서만 합니다. ${ATTACHMENT_GUIDE}` },
     },
     {
       name: "tag",

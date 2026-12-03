@@ -4,26 +4,34 @@ type LexicalNode = {
   text?: string;
   relationTo?: string;
   value?: number | string | { id?: number | string; url?: string | null; alt?: string | null };
+  fields?: { isThumbnail?: boolean; align?: string } | null;
   children?: LexicalNode[];
 };
 
-export type NewsContentImage = { id: number | string; url?: string | null; alt?: string | null };
+export type NewsContentImage = { id: number | string; url?: string | null; alt?: string | null; isThumbnail?: boolean };
 
 export const extractContentImages = (content: unknown): NewsContentImage[] => {
   const images: NewsContentImage[] = [];
   const walk = (node: LexicalNode | undefined) => {
     if (!node) return;
     if (node.type === "upload" && node.relationTo === "media" && node.value != null) {
+      const isThumbnail = node.fields?.isThumbnail === true;
       if (typeof node.value === "object") {
-        if (node.value.id != null) images.push({ id: node.value.id, url: node.value.url, alt: node.value.alt });
+        if (node.value.id != null) images.push({ id: node.value.id, url: node.value.url, alt: node.value.alt, isThumbnail });
       } else {
-        images.push({ id: node.value });
+        images.push({ id: node.value, isThumbnail });
       }
     }
     node.children?.forEach(walk);
   };
   walk((content as { root?: LexicalNode } | null | undefined)?.root);
   return images;
+};
+
+// 대표 이미지: 본문에서 '대표로 지정'한 이미지, 없으면 본문 첫 이미지.
+export const pickContentThumbnail = (content: unknown) => {
+  const images = extractContentImages(content);
+  return (images.find((image) => image.isThumbnail) ?? images[0])?.id;
 };
 
 export const isContentEmpty = (content: unknown) => {

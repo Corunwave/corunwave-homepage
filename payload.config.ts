@@ -89,6 +89,8 @@ export default buildConfig({
   i18n: {
     supportedLanguages: { ko },
     fallbackLanguage: "ko",
+    // 에디터의 업로드 항목은 이미지 전용이다(파일 첨부는 하단 '첨부파일' 필드).
+    translations: { ko: { lexical: { upload: { label: "이미지" } } } },
   },
   secret: process.env.PAYLOAD_SECRET || "",
   typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },

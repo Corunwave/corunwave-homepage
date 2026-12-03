@@ -181,7 +181,7 @@ export const PartnerStrategy: GlobalConfig = {
                       name: "download",
                       label: "다운로드 버튼",
                       type: "group",
-                      admin: { description: "연결되는 PDF는 '파일 > 다운로드 자료'에서 구분을 지정해 관리합니다." },
+                      admin: { description: "연결되는 PDF는 '파일 > PDF 자료실'에서 관리합니다." },
                       fields: [textField("label", "문구"), textField("ariaLabel", "화면 낭독용 설명")],
                     },
                   ],

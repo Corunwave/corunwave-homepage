@@ -168,7 +168,7 @@ export const Home: GlobalConfig = {
               name: "downloads",
               label: "자료 다운로드",
               type: "group",
-              admin: { description: "버튼과 PDF 파일은 '파일 > 다운로드 자료' 메뉴에서 관리합니다." },
+              admin: { description: "버튼과 PDF 파일은 '파일 > PDF 자료실' 메뉴에서 관리합니다." },
               fields: [
                 textField("title", "제목"),
                 textareaField("description", "설명"),

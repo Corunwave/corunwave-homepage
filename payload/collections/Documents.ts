@@ -1,22 +1,37 @@
 import type { CollectionConfig } from "payload";
-import { isCeo, isCeoOrEditor } from "../access/roles";
+import { isCeoOrEditor } from "../access/roles";
 import { asciiUploadName } from "../hooks/asciiUploadName";
 import { CMS_TAGS, revalidateCms } from "../hooks/revalidate";
 
+// 버튼 3개와 순서는 고정이다. 홈 버튼 순서는 구분(slot)에서 정해지며 관리자에게는 숫자를 보여주지 않는다.
+const SLOT_ORDER: Record<string, number> = { companyProfile: 0, universityPortfolio: 1, enterprisePortfolio: 2 };
+const PORTFOLIO_SLOTS = ["universityPortfolio", "enterprisePortfolio"];
+
+// 사이트 로더(`app/_lib/cms/documents.ts`)와 같은 기준: 공개면 홈, 포트폴리오 구분이면 파트너 전략.
+const placementOf = (doc: { isPublished?: boolean | null; slot?: string | null }) => {
+  const pages = [
+    doc.isPublished ? "홈" : null,
+    doc.slot && PORTFOLIO_SLOTS.includes(doc.slot) ? "파트너 전략" : null,
+  ].filter(Boolean);
+  return pages.length ? pages.join(" · ") : "표시 안 됨";
+};
+
 export const Documents: CollectionConfig = {
   slug: "documents",
-  labels: { singular: "다운로드 자료", plural: "다운로드 자료" },
+  labels: { singular: "PDF 자료", plural: "PDF 자료실" },
   admin: {
     group: "파일",
     useAsTitle: "label",
-    defaultColumns: ["label", "sortOrder", "isPublished", "updatedAt"],
-    description: "홈페이지 '자료 다운로드' 영역에 노출되는 PDF입니다. 파일을 교체하면 같은 버튼에 새 파일이 연결됩니다.",
+    defaultColumns: ["label", "placement", "updatedAt"],
+    description:
+      "사이트의 PDF 다운로드 버튼 3개에 연결된 파일입니다. 자료를 열어 파일을 교체하면 같은 버튼에 반영됩니다.",
   },
   access: {
     read: () => true,
-    create: isCeoOrEditor,
+    // 자료 3개는 seed로 만들어 두고, 관리자는 파일과 버튼 문구만 수정한다.
+    create: () => false,
     update: isCeoOrEditor,
-    delete: isCeo,
+    delete: () => false,
   },
   upload: { mimeTypes: ["application/pdf"] },
   hooks: {
@@ -24,10 +39,11 @@ export const Documents: CollectionConfig = {
     beforeChange: [
       ({ data, req }) => {
         const original = req.context.originalFileName;
-        if (!data.downloadName && typeof original === "string") {
-          return { ...data, downloadName: `${original}.pdf` };
+        const next: Record<string, unknown> = { ...data, sortOrder: SLOT_ORDER[data.slot], isPublished: true };
+        if (!next.downloadName && typeof original === "string") {
+          return { ...next, downloadName: `${original}.pdf` };
         }
-        return data;
+        return next;
       },
     ],
     afterChange: [
@@ -45,23 +61,31 @@ export const Documents: CollectionConfig = {
   },
   fields: [
     {
+      name: "placement",
+      label: "표시되는 페이지",
+      type: "text",
+      virtual: true,
+      admin: { readOnly: true },
+      hooks: { afterRead: [({ siblingData }) => placementOf(siblingData)] },
+    },
+    {
       name: "label",
       label: "버튼 문구",
       type: "text",
       required: true,
-      admin: { description: "예: 회사소개서 PDF 다운로드" },
+      admin: { description: "버튼에 표시되는 문구" },
     },
     {
       name: "slot",
       label: "구분",
       type: "select",
+      required: true,
       options: [
         { label: "회사소개서", value: "companyProfile" },
         { label: "대학 맞춤형 포트폴리오", value: "universityPortfolio" },
         { label: "기업·공공 맞춤형 포트폴리오", value: "enterprisePortfolio" },
-        { label: "기타", value: "other" },
       ],
-      admin: { description: "파트너 전략 페이지의 포트폴리오 버튼과 연결되는 자료는 해당 구분을 선택하세요. 같은 구분은 하나만 지정하세요." },
+      admin: { hidden: true },
     },
     {
       name: "downloadName",
@@ -71,16 +95,16 @@ export const Documents: CollectionConfig = {
     },
     {
       name: "sortOrder",
-      label: "노출 순서",
       type: "number",
       defaultValue: 0,
-      admin: { description: "작은 숫자가 먼저 나옵니다." },
+      admin: { hidden: true },
     },
     {
       name: "isPublished",
       label: "공개",
       type: "checkbox",
       defaultValue: true,
+      admin: { hidden: true },
     },
   ],
 };
